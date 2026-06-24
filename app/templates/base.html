@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}El Árbol de Totoro{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+    {% if session.get('usuario_id') %}
+    <nav class="navbar">
+        <div class="navbar-marca">🌳 El Árbol de Totoro</div>
+        <div class="navbar-links">
+            <a href="{{ url_for('main.dashboard') }}">Panel</a>
+            <a href="{{ url_for('main.nueva_venta') }}">Registrar Venta</a>
+            <a href="{{ url_for('main.nuevo_gasto') }}">Registrar Gasto</a>
+            <span class="navbar-usuario">Hola, {{ session.get('usuario_nombre') }}</span>
+            <a href="{{ url_for('main.logout') }}" class="navbar-salir">Salir</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="contenedor">
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div class="mensajes">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="alerta alerta-{{ categoria }}">{{ mensaje }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block contenido %}{% endblock %}
+    </main>
+</body>
+</html>

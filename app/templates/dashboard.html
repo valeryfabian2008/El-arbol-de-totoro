@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block titulo %}Panel principal{% endblock %}
+{% block contenido %}
+
+<h1>Panel principal</h1>
+
+<section class="balance-grid">
+    <div class="tarjeta-balance ingreso">
+        <span class="balance-label">Ventas de hoy</span>
+        <span class="balance-valor">${{ "%.2f"|format(balance.ventas) }}</span>
+    </div>
+    <div class="tarjeta-balance gasto">
+        <span class="balance-label">Gastos de hoy</span>
+        <span class="balance-valor">${{ "%.2f"|format(balance.gastos) }}</span>
+    </div>
+    <div class="tarjeta-balance devolucion">
+        <span class="balance-label">Devoluciones</span>
+        <span class="balance-valor">${{ "%.2f"|format(balance.devoluciones) }}</span>
+    </div>
+    <div class="tarjeta-balance neto">
+        <span class="balance-label">Balance neto</span>
+        <span class="balance-valor">${{ "%.2f"|format(balance.balance) }}</span>
+    </div>
+</section>
+
+<div class="contenedor-filtros" style="margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 8px;">
+    <form action="{{ url_for('main.dashboard') }}" method="GET" id="form-filtros">
+        <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+            
+            <div>
+                <label for="fecha_inicio" style="display: block; font-weight: bold; margin-bottom: 5px;">Fecha Inicio:</label>
+                <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ request.args.get('fecha_inicio', '') }}" class="form-control">
+            </div>
+
+            <div>
+                <label for="fecha_fin" style="display: block; font-weight: bold; margin-bottom: 5px;">Fecha Fin:</label>
+                <input type="date" id="fecha_fin" name="fecha_fin" value="{{ request.args.get('fecha_fin', '') }}" class="form-control">
+            </div>
+
+            <div>
+                <label for="metodo_pago" style="display: block; font-weight: bold; margin-bottom: 5px;">Método de Pago:</label>
+                <select id="metodo_pago" name="metodo_pago" class="form-control">
+                    <option value="">Todos los métodos</option>
+                    <option value="Efectivo" {% if request.args.get('metodo_pago') == 'Efectivo' %}selected{% endif %}>Efectivo</option>
+                    <option value="Transferencia" {% if request.args.get('metodo_pago') == 'Transferencia' %}selected{% endif %}>Transferencia</option>
+                </select>
+            </div>
+
+            <div>
+                <button type="submit" class="btn btn-primary" style="background-color: #4a7c59; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">
+                    Filtrar transacciones
+                </button>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-secondary" style="margin-left: 5px; text-decoration: none; color: #666;">Limpiar</a>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<section class="acciones-rapidas">
+    <a href="{{ url_for('main.nueva_venta') }}" class="boton-accion boton-venta">+ Registrar Venta</a>
+    <a href="{{ url_for('main.nuevo_gasto') }}" class="boton-accion boton-gasto">+ Registrar Gasto</a>
+</section>
+
+<section class="tabla-transacciones">
+    <h2>Últimos movimientos</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Monto</th>
+                <th>Método de pago</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in transacciones %}
+            <tr class="fila-{{ t.tipo }}">
+                <td>{{ t.fecha }}</td>
+                <td>{{ t.tipo|capitalize }}</td>
+                <td>${{ "%.2f"|format(t.monto) }}</td>
+                <td>{{ t.metodo_pago or "-" }}</td>
+                <td>{{ t.categoria or "-" }}</td>
+                <td>
+                    <span class="estado estado-{{ t.estado }}">{{ t.estado }}</span>
+                </td>
+                <td>
+                    {% if t.tipo == "venta" and t.estado != "anulada" %}
+                    <form method="POST" action="{{ url_for('main.editar_venta', venta_id=t.id) }}" class="form-inline">
+                        <input type="number" step="0.01" name="monto" placeholder="Nuevo monto" required>
+                        <button type="submit" class="boton-mini">Editar</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('main.anular_venta', venta_id=t.id) }}" class="form-inline">
+                        <button type="submit" class="boton-mini boton-peligro">Anular</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="sin-datos">Todavía no hay movimientos registrados.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<!--
+    TODO (RF-05): Aquí podría ir una sección "Ingresos por categoría"
+    que consuma el endpoint /reportes/categorias (INNER JOIN + SUM + GROUP BY).
+
+    TODO (RF-07): Aquí podría ir un formulario de filtro avanzado
+    (fecha inicio, fecha fin, método de pago) que consuma
+    /transacciones/filtro.
+-->
+
+{% endblock %}
